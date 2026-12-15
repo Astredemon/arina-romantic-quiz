@@ -142,6 +142,7 @@ async function beginQuiz() {
   if (note.dataset.started==="true") return;
   note.dataset.started="true";
   note.style.pointerEvents="none";
+  $("introEnvelope").style.pointerEvents="none";
   await playVoice("intro");
   show("quiz");
   await renderQuestion();
@@ -153,6 +154,18 @@ function runIntro() {
   setTimeout(()=>$("introNote").classList.add("show"),1450);
   setTimeout(()=>$("introNote").classList.add("flip"),3500);
   $("introNote").style.cursor="pointer";
+  $("introNote").style.pointerEvents="auto";
+  $("introEnvelope").style.cursor="pointer";
+  $("introEnvelope").setAttribute("role","button");
+  $("introEnvelope").setAttribute("tabindex","0");
+  $("introEnvelope").setAttribute("aria-label","Нажми на конверт, чтобы начать викторину");
+  $("introEnvelope").addEventListener("click",beginQuiz);
+  $("introEnvelope").addEventListener("keydown",event=>{
+    if (event.key==="Enter" || event.key===" ") {
+      event.preventDefault();
+      beginQuiz();
+    }
+  });
   $("introNote").setAttribute("role","button");
   $("introNote").setAttribute("tabindex","0");
   $("introNote").setAttribute("aria-label","Нажми, чтобы начать викторину");
@@ -168,7 +181,7 @@ function runIntro() {
 async function renderQuestion() {
   const q=questions[index];
   locked=true;
-  $("counter").textContent=\`Вопрос \${index+1} из 5\`;
+  $("counter").textContent=`Вопрос ${index+1} из 5`;
   $("progressFill").style.width=((index+1)/5*100)+"%";
   $("level").textContent=q.level;
   $("levelPill").textContent=q.pill;

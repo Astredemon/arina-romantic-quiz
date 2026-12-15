@@ -89,9 +89,9 @@ function speakFallback(text) {
   });
 }
 
-function playVoice(key) {
+function playVoice(key, questionIndex) {
   if (!voiceEnabled) return Promise.resolve();
-  const [filename, fallbackText]=clips[key];
+  const [filename, fallbackText]=key==="questions" ? clips.questions[questionIndex] : clips[key];
   stopSpeech();
   return new Promise(resolve=>{
     let finished=false;

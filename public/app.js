@@ -6,204 +6,288 @@ const questions = [
   {level:"Средний уровень",pill:"СРЕДНИЙ",kind:"medium",question:"Какой у меня ник в Steam?",answers:["s0rrow","Шаббит Хапаев"],correct:0},
   {level:"Сложный уровень",pill:"СЛОЖНЫЙ",kind:"hard",question:"Когда мы познакомились?",answers:["12 ноября","23 октября"],correct:1}
 ];
-let index = 0, locked = false, notificationSent = false;
-let voiceEnabled = false;
-let russianVoices = [];
+
+let index = 0;
+let locked = false;
+let notificationSent = false;
+let voiceEnabled = true;
+let activeAudio = null;
+let activeResolve = null;
+let openingFinal = false;
+
 const particleRoot = $("particles");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const voiceToggle = $("voiceToggle");
+const voiceToggleText = $("voiceToggleText");
+const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+
+const clips = {
+  intro: ["intro.mp3", "Привет! Я приготовил для тебя небольшой сюрприз. Надеюсь, тебе понравится. Давай начнём!"],
+  questions: [
+    ["question-1.mp3", "Первый вопрос. Как меня зовут?"],
+    ["question-2.mp3", "Второй вопрос. Через какую программу я помогал тебе настраивать ноутбук?"],
+    ["question-3.mp3", "Третий вопрос. Как зовут моего друга и какая у него фамилия?"],
+    ["question-4.mp3", "Четвёртый вопрос. Какой у меня ник в Стиме?"],
+    ["question-5.mp3", "Пятый вопрос. Когда мы познакомились?"]
+  ],
+  wrong: ["wrong-answer.mp3", "Ой, кажется, ты ошиблась! Попробуй ещё раз."],
+  correct: ["correct-answer.mp3", "Правильно! Ты большая умничка!"],
+  interlude: ["interlude.mp3", "Вот мы и добрались до последнего вопроса. Он немного отличается от остальных."],
+  final: ["final-question.mp3", "Итак... Я хочу спросить тебя кое о чём. Ты будешь моей девушкой?"],
+  yes: ["yes-result.mp3", "Ура! Ты даже не представляешь, насколько я счастлив! Я очень тебя люблю!"],
+  no: ["no-result.mp3", "Ничего страшного. Я всё равно рад, что ты прошла этот тест. ❤️"]
+};
 
 function floatingHearts(count=16, symbols=["♥","♡","✧"]) {
   if (reducedMotion) return;
-  for(let i=0;i<count;i++){
-    const el=document.createElement("span"); el.className="floaty";
+  for (let i=0;i<count;i++) {
+    const el=document.createElement("span");
+    el.className="floaty";
     el.textContent=symbols[Math.floor(Math.random()*symbols.length)];
     el.style.left=Math.random()*100+"%";
     el.style.fontSize=(10+Math.random()*18)+"px";
     el.style.animationDuration=(9+Math.random()*12)+"s";
     el.style.animationDelay=(Math.random()*5)+"s";
     el.style.setProperty("--drift",(Math.random()*120-60)+"px");
-    particleRoot.appendChild(el); setTimeout(()=>el.remove(),23000);
+    particleRoot.appendChild(el);
+    setTimeout(()=>el.remove(),23000);
   }
 }
 floatingHearts(22);
 setInterval(()=>floatingHearts(7),4200);
 
-function show(id){document.querySelectorAll(".scene").forEach(s=>s.classList.add("hidden"));$(id).classList.remove("hidden")}
-
-// ElevenLabs prerecorded voice clips. If audio files have not been generated yet,
-// the browser's built-in Russian speech is used as a fallback.
-const voiceToggle = $("voiceToggle");
-const voiceToggleText = $("voiceToggleText");
-const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-let activeAudio = null;
-
-const questionSpeech = [
-  "Вопрос 1 из пяти. Как меня зовут? Варианты ответа: Дима или Тима.",
-  "Вопрос 2 из пяти. Через какую программу я помогал тебе настраивать ноутбук? Варианты ответа: Энидеск или Скайп.",
-  "Вопрос 3 из пяти. Как зовут моего друга и какая у него фамилия? Варианты ответа: Алексей Никитин или Иван Демчюк.",
-  "Вопрос 4 из пяти. Какой у меня ник в Стиме? Варианты ответа: сорроу или Шаббит Хапаев.",
-  "Вопрос 5 из пяти. Когда мы познакомились? Варианты ответа: двенадцатого ноября или двадцать третьего октября."
-];
-
-const yesSpeech = "Спасибо, Арина, ты самая лучшая! Я очень рад, что ты согласилась!";
-const noSpeech = "Ох, это как-то грустно. Надеюсь, мы останемся друзьями.";
-
-const voiceClips = {
-  "Привет, Арина! Это небольшая викторина о тебе и обо мне. Давай же начнём!": "intro.mp3",
-  [questionSpeech[0]]: "question-1.mp3",
-  [questionSpeech[1]]: "question-2.mp3",
-  [questionSpeech[2]]: "question-3.mp3",
-  [questionSpeech[3]]: "question-4.mp3",
-  [questionSpeech[4]]: "question-5.mp3",
-  "Не совсем. Попробуй ещё раз.": "wrong-answer.mp3",
-  "Правильно!": "correct-answer.mp3",
-  "Ты прошла все пять вопросов. Остался только один, самый важный. Нажми на белое письмо.": "interlude.mp3",
-  "Арина, ты будешь моей девушкой?": "final-question.mp3",
-  [yesSpeech]: "yes-result.mp3",
-  [noSpeech]: "no-result.mp3"
-};
+function show(id) {
+  document.querySelectorAll(".scene").forEach(s=>s.classList.add("hidden"));
+  $(id).classList.remove("hidden");
+}
 
 function stopSpeech() {
   if (activeAudio) {
     activeAudio.pause();
-    activeAudio.currentTime = 0;
-    activeAudio = null;
+    activeAudio.currentTime=0;
+    activeAudio=null;
   }
   if (speechSupported) window.speechSynthesis.cancel();
-}
-
-function fallbackSpeak(text) {
-  if (!speechSupported || !text) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "ru-RU";
-  utterance.rate = 0.94;
-  utterance.pitch = 1.03;
-  utterance.volume = 1;
-  window.speechSynthesis.speak(utterance);
-}
-
-function speak(text) {
-  if (!voiceEnabled || !text) return;
-  stopSpeech();
-  const filename = voiceClips[text];
-  if (!filename) {
-    fallbackSpeak(text);
-    return;
+  if (activeResolve) {
+    const resolve=activeResolve;
+    activeResolve=null;
+    resolve();
   }
-  const audio = new Audio(`/audio/${filename}`);
-  activeAudio = audio;
-  audio.preload = "auto";
-  audio.playbackRate = 1; // Speed is already applied during ElevenLabs generation.
-  if ("preservesPitch" in audio) audio.preservesPitch = true;
-  audio.addEventListener("ended", () => { if (activeAudio === audio) activeAudio = null; }, { once: true });
-  audio.addEventListener("error", () => {
-    if (activeAudio === audio) activeAudio = null;
-    fallbackSpeak(text);
-  }, { once: true });
-  audio.play().catch(() => {
-    if (activeAudio === audio) activeAudio = null;
-    fallbackSpeak(text);
+}
+
+function speakFallback(text) {
+  if (!speechSupported || !text) return Promise.resolve();
+  return new Promise(resolve=>{
+    const utterance=new SpeechSynthesisUtterance(text);
+    utterance.lang="ru-RU";
+    utterance.rate=0.94;
+    utterance.pitch=1.03;
+    utterance.volume=1;
+    utterance.onend=()=>resolve();
+    utterance.onerror=()=>resolve();
+    window.speechSynthesis.speak(utterance);
   });
 }
 
-function currentSceneSpeech(){
-  if(!$("intro").classList.contains("hidden")) return "Привет, Арина! Это небольшая викторина о тебе и обо мне. Давай же начнём!";
-  if(!$("quiz").classList.contains("hidden")) return questionSpeech[index];
-  if(!$("interlude").classList.contains("hidden")) return "Ты прошла все пять вопросов. Остался только один, самый важный. Нажми на белое письмо.";
-  if(!$("final").classList.contains("hidden")) return "Арина, ты будешь моей девушкой?";
-  if(!$("result").classList.contains("hidden")) return document.body.classList.contains("celebrate") ? yesSpeech : noSpeech;
-  return "";
+function playVoice(key) {
+  if (!voiceEnabled) return Promise.resolve();
+  const [filename, fallbackText]=clips[key];
+  stopSpeech();
+  return new Promise(resolve=>{
+    let finished=false;
+    const finish=()=>{
+      if (finished) return;
+      finished=true;
+      if (activeAudio===audio) activeAudio=null;
+      if (activeResolve===finish) activeResolve=null;
+      resolve();
+    };
+    const audio=new Audio("/audio/"+filename);
+    activeAudio=audio;
+    activeResolve=finish;
+    audio.preload="auto";
+    audio.addEventListener("ended",finish,{once:true});
+    audio.addEventListener("error",async()=>{
+      if (activeAudio===audio) activeAudio=null;
+      if (activeResolve===finish) activeResolve=null;
+      if (finished) return;
+      finished=true;
+      await speakFallback(fallbackText);
+      resolve();
+    },{once:true});
+    audio.play().catch(async()=>{
+      if (activeAudio===audio) activeAudio=null;
+      if (activeResolve===finish) activeResolve=null;
+      if (finished) return;
+      finished=true;
+      await speakFallback(fallbackText);
+      resolve();
+    });
+  });
 }
 
-voiceToggle.addEventListener("click", () => {
-  voiceEnabled = !voiceEnabled;
-  voiceToggle.setAttribute("aria-pressed", String(voiceEnabled));
-  voiceToggle.classList.toggle("active", voiceEnabled);
-  voiceToggleText.textContent = voiceEnabled ? "Озвучка включена" : "Включить озвучку";
-  if (voiceEnabled) speak(currentSceneSpeech());
-  else stopSpeech();
+voiceToggle.setAttribute("aria-pressed","true");
+voiceToggle.classList.add("active");
+voiceToggleText.textContent="Озвучка включена";
+voiceToggle.addEventListener("click",()=>{
+  voiceEnabled=!voiceEnabled;
+  voiceToggle.setAttribute("aria-pressed",String(voiceEnabled));
+  voiceToggle.classList.toggle("active",voiceEnabled);
+  voiceToggleText.textContent=voiceEnabled?"Озвучка включена":"Включить озвучку";
+  if (!voiceEnabled) stopSpeech();
 });
 
-function runIntro(){
+async function beginQuiz() {
+  const note=$("introNote");
+  if (note.dataset.started==="true") return;
+  note.dataset.started="true";
+  note.style.pointerEvents="none";
+  await playVoice("intro");
+  show("quiz");
+  await renderQuestion();
+}
+
+function runIntro() {
   const env=$("introEnvelope").querySelector(".envelope");
   setTimeout(()=>env.classList.add("open"),650);
-  setTimeout(()=>{$("introNote").classList.add("show")},1450);
-  setTimeout(()=>{$("introNote").classList.add("flip")},3500);
-  setTimeout(()=>{$("introNote").style.opacity="0";$("introNote").style.transform="translateY(30px) scale(.8)"},5400);
-  setTimeout(()=>{show("quiz");renderQuestion()},6350);
-}
-function renderQuestion(){
-  const q=questions[index];locked=false;
-  $("counter").textContent=`Вопрос ${index+1} из 5`;
-  $("progressFill").style.width=((index+1)/5*100)+"%";
-  $("level").textContent=q.level;$("levelPill").textContent=q.pill;$("levelPill").className="level-pill "+q.kind;
-  $("question").textContent=q.question;$("feedback").textContent="";$("feedback").className="feedback";
-  const list=$("answers");list.innerHTML="";
-  q.answers.forEach((answer,i)=>{
-    const b=document.createElement("button");b.className="answer-btn";b.textContent=answer;
-    b.addEventListener("click",()=>chooseAnswer(i,b));list.appendChild(b);
+  setTimeout(()=>$("introNote").classList.add("show"),1450);
+  setTimeout(()=>$("introNote").classList.add("flip"),3500);
+  $("introNote").style.cursor="pointer";
+  $("introNote").setAttribute("role","button");
+  $("introNote").setAttribute("tabindex","0");
+  $("introNote").setAttribute("aria-label","Нажми, чтобы начать викторину");
+  $("introNote").addEventListener("click",beginQuiz);
+  $("introNote").addEventListener("keydown",event=>{
+    if (event.key==="Enter" || event.key===" ") {
+      event.preventDefault();
+      beginQuiz();
+    }
   });
-  const card=$("questionCard");card.style.animation="none";void card.offsetWidth;card.style.animation="";
-  speak(questionSpeech[index]);
 }
-function chooseAnswer(choice,button){
-  if(locked)return;
+
+async function renderQuestion() {
   const q=questions[index];
-  if(choice!==q.correct){
-    button.classList.add("wrong");$("feedback").textContent="Не совсем! Попробуй ещё раз ❤️";$("feedback").className="feedback bad";
-    speak("Не совсем. Попробуй ещё раз.");
-    setTimeout(()=>button.classList.remove("wrong"),650);return;
+  locked=true;
+  $("counter").textContent=\`Вопрос \${index+1} из 5\`;
+  $("progressFill").style.width=((index+1)/5*100)+"%";
+  $("level").textContent=q.level;
+  $("levelPill").textContent=q.pill;
+  $("levelPill").className="level-pill "+q.kind;
+  $("question").textContent=q.question;
+  $("feedback").textContent="";
+  $("feedback").className="feedback";
+  const list=$("answers");
+  list.innerHTML="";
+  q.answers.forEach((answer,i)=>{
+    const b=document.createElement("button");
+    b.className="answer-btn";
+    b.textContent=answer;
+    b.disabled=true;
+    b.addEventListener("click",()=>chooseAnswer(i,b));
+    list.appendChild(b);
+  });
+  const card=$("questionCard");
+  card.style.animation="none";
+  void card.offsetWidth;
+  card.style.animation="";
+  await playVoice("questions", index);
+  if (!$("quiz").classList.contains("hidden")) {
+    locked=false;
+    [...list.children].forEach(b=>b.disabled=false);
   }
-  locked=true;button.classList.add("correct");
-  [...$("answers").children].forEach(b=>b.disabled=true);
-  $("feedback").textContent="Правильно! ❤️";$("feedback").className="feedback good";
-  speak("Правильно!");
-  floatingHearts(10,["♥","♡","💗"]);
-  setTimeout(()=>{if(index===4)showInterlude();else{index++;renderQuestion()}},voiceEnabled?1650:1150);
 }
-function showInterlude(){
+
+async function chooseAnswer(choice,button) {
+  if (locked) return;
+  const q=questions[index];
+  if (choice!==q.correct) {
+    locked=true;
+    button.classList.add("wrong");
+    $("feedback").textContent="Не совсем! Попробуй ещё раз ❤️";
+    $("feedback").className="feedback bad";
+    await playVoice("wrong");
+    button.classList.remove("wrong");
+    if (!$("quiz").classList.contains("hidden")) locked=false;
+    return;
+  }
+  locked=true;
+  button.classList.add("correct");
+  [...$("answers").children].forEach(b=>b.disabled=true);
+  $("feedback").textContent="Правильно! ❤️";
+  $("feedback").className="feedback good";
+  floatingHearts(10,["♥","♡","💗"]);
+  await playVoice("correct");
+  await new Promise(resolve=>setTimeout(resolve,350));
+  if (index===4) await showInterlude();
+  else {
+    index++;
+    await renderQuestion();
+  }
+}
+
+async function showInterlude() {
   show("interlude");
-  speak("Ты прошла все пять вопросов. Остался только один, самый важный. Нажми на белое письмо.");
   const env=$("interludeEnvelope").querySelector(".envelope");
   const paper=$("letterOpenFinal");
   paper.disabled=true;
   setTimeout(()=>env.classList.add("open"),500);
-  // Wait until the sheet has fully slid out of the envelope before enabling it.
-  setTimeout(()=>{paper.disabled=false;paper.setAttribute("aria-label","Нажми на письмо, чтобы открыть последний вопрос")},2050);
+  await playVoice("interlude");
+  paper.disabled=false;
+  paper.setAttribute("aria-label","Нажми на письмо, чтобы открыть последний вопрос");
 }
-let openingFinal=false;
-$("letterOpenFinal").addEventListener("click",()=>{
-  if(openingFinal || $("letterOpenFinal").disabled)return;
+
+$("letterOpenFinal").addEventListener("click",async()=>{
+  if (openingFinal || $("letterOpenFinal").disabled) return;
   openingFinal=true;
   $("letterOpenFinal").disabled=true;
   $("interludeEnvelope").querySelector(".envelope").classList.remove("open");
   floatingHearts(18,["♥","♡","✧"]);
-  setTimeout(()=>{show("final");speak("Арина, ты будешь моей девушкой?")},900);
+  await new Promise(resolve=>setTimeout(resolve,900));
+  show("final");
+  await playVoice("final");
 });
-function rain(symbols,amount=48){
-  for(let i=0;i<amount;i++){
-    const el=document.createElement("span");el.className="confetti";el.textContent=symbols[Math.floor(Math.random()*symbols.length)];
-    el.style.left=Math.random()*100+"%";el.style.fontSize=(14+Math.random()*25)+"px";
-    el.style.animationDuration=(4+Math.random()*5)+"s";el.style.animationDelay=(Math.random()*2)+"s";
-    el.style.setProperty("--x",(Math.random()*160-80)+"px");el.style.setProperty("--rot",(Math.random()*600-300)+"deg");
-    particleRoot.appendChild(el);setTimeout(()=>el.remove(),11000);
+
+function rain(symbols,amount=48) {
+  for (let i=0;i<amount;i++) {
+    const el=document.createElement("span");
+    el.className="confetti";
+    el.textContent=symbols[Math.floor(Math.random()*symbols.length)];
+    el.style.left=Math.random()*100+"%";
+    el.style.fontSize=(14+Math.random()*25)+"px";
+    el.style.animationDuration=(4+Math.random()*5)+"s";
+    el.style.animationDelay=(Math.random()*2)+"s";
+    el.style.setProperty("--x",(Math.random()*160-80)+"px");
+    el.style.setProperty("--rot",(Math.random()*600-300)+"deg");
+    particleRoot.appendChild(el);
+    setTimeout(()=>el.remove(),11000);
   }
 }
+
 $("yesBtn").addEventListener("click",async()=>{
-  if(notificationSent)return;notificationSent=true;
-  document.body.classList.add("celebrate");show("result");
-  $("resultIcon").textContent="💗";$("resultTitle").textContent="Спасибо, Арина, ты самая лучшая! ❤️";
+  if (notificationSent) return;
+  notificationSent=true;
+  document.body.classList.add("celebrate");
+  show("result");
+  $("resultIcon").textContent="💗";
+  $("resultTitle").textContent="Спасибо, Арина, ты самая лучшая! ❤️";
   $("resultText").textContent="Я очень рад, что ты согласилась! 💗";
-  speak(yesSpeech);
+  playVoice("yes");
   rain(["💗","❤️","💕","♥","✨","💖"],65);
-  // Notification is optional. The server keeps the Telegram token out of browser code.
-  try{await fetch("/api/answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answer:"yes"})})}catch(e){/* The site still works without notification setup. */}
+  try {
+    await fetch("/api/answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answer:"yes"})});
+  } catch(e) {
+    // Сайт работает и без настройки уведомлений.
+  }
 });
+
 $("noBtn").addEventListener("click",()=>{
-  document.body.classList.add("sad");show("result");
-  $("resultIcon").textContent="😢";$("resultTitle").textContent="Ох, это как-то грустно...";
+  document.body.classList.add("sad");
+  show("result");
+  $("resultIcon").textContent="😢";
+  $("resultTitle").textContent="Ох, это как-то грустно...";
   $("resultText").textContent="Надеюсь, мы останемся друзьями 😢";
-  speak(noSpeech);
+  playVoice("no");
   rain(["😭","😢","🥺"],30);
 });
+
 runIntro();

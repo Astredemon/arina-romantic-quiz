@@ -3,7 +3,7 @@ const questions = [
   {level:"Лёгкий уровень",pill:"ЛЁГКИЙ",kind:"easy",question:"Как меня зовут?",answers:["Дима","Тима"],correct:0},
   {level:"Лёгкий уровень",pill:"ЛЁГКИЙ",kind:"easy",question:"Через какую программу я помогал тебе настраивать ноутбук?",answers:["AnyDesk","Skype"],correct:0},
   {level:"Средний уровень",pill:"СРЕДНИЙ",kind:"medium",question:"Как зовут моего друга и какая у него фамилия?",answers:["Алексей Никитин","Иван Демчюк"],correct:1},
-  {level:"Средний уровень",pill:"СРЕДНИЙ",kind:"medium",question:"Какой у меня ник в Steam?",answers:["s0rrow","Шаббит Хапаев"],correct:0},
+  {level:"Средний уровень",pill:"СРЕДНИЙ",kind:"medium",question:"Какой у меня ник в Steam?",answers:["s0rrow","Шаббит Хапаев"],correct:1},
   {level:"Сложный уровень",pill:"СЛОЖНЫЙ",kind:"hard",question:"Когда мы познакомились?",answers:["12 ноября","23 октября"],correct:1}
 ];
 

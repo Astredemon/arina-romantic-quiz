@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbe8ef">
+  <meta name="description" content="Небольшое письмо-викторина от Димы для Арины.">
+  <title>Для Арины 💗</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div id="particles" aria-hidden="true"></div>
+  <div class="voice-dock" id="voiceDock">
+    <button id="voiceToggle" class="voice-toggle" type="button" aria-pressed="false" title="Включить или выключить озвучку">
+      <span class="voice-symbol" aria-hidden="true">♫</span>
+      <span id="voiceToggleText">Включить озвучку</span>
+    </button>
+    <select id="voiceSelect" class="voice-select" aria-label="Выбрать голос" hidden></select>
+  </div>
+  <main id="app">
+    <section id="intro" class="scene intro-scene">
+      <div class="envelope-wrap" id="introEnvelope">
+        <div class="envelope">
+          <div class="env-back"></div><div class="env-letter"></div>
+          <div class="env-front"></div><div class="env-flap"></div>
+          <div class="env-heart">♥</div>
+        </div>
+      </div>
+      <div class="intro-note" id="introNote" aria-live="polite">
+        <div class="note-face front">
+          <p>Привет, Арина!</p><span>Это викторина о тебе и обо мне.</span>
+        </div>
+        <div class="note-face back">
+          <p>Давай же начнём! ❤️</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz" class="scene quiz-scene hidden">
+      <div class="quiz-shell">
+        <div class="topline"><span class="eyebrow">НЕБОЛЬШАЯ ИСТОРИЯ</span><span id="counter">Вопрос 1 из 5</span></div>
+        <div class="progress"><div id="progressFill"></div></div>
+        <article class="question-card" id="questionCard">
+          <div class="card-sparkle">✧</div>
+          <div class="question-meta"><span class="tiny-heart">♥</span><span id="level">Лёгкий уровень</span></div>
+          <h1 id="question">Как меня зовут?</h1>
+          <div id="answers" class="answers"></div>
+          <p id="feedback" class="feedback" aria-live="polite"></p>
+        </article>
+        <div class="bottomline"><span class="level-pill easy" id="levelPill">ЛЁГКИЙ</span><span class="from-dima">с теплом, Дима <span>♥</span></span></div>
+      </div>
+    </section>
+
+    <section id="interlude" class="scene interlude-scene hidden">
+      <div class="interlude-glow"></div>
+      <div class="envelope-wrap interlude-envelope" id="interludeEnvelope">
+        <div class="envelope">
+          <div class="env-back"></div>
+          <button class="env-letter letter-open" id="letterOpenFinal" type="button" disabled aria-label="Открыть последний вопрос">
+            <span>Арина, открой меня ❤️</span>
+            <small>Нажми на письмо</small>
+          </button>
+          <div class="env-front"></div><div class="env-flap"></div>
+          <div class="env-heart">♥</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="final" class="scene final-scene hidden">
+      <div class="final-content">
+        <span class="final-kicker">И ЕЩЁ ОДИН, САМЫЙ ВАЖНЫЙ ВОПРОС</span>
+        <div class="big-heart">♡</div>
+        <h2>ТЫ БУДЕШЬ<br>МОЕЙ ДЕВУШКОЙ?</h2>
+        <p>Арина, я очень хочу, чтобы у нас получилось. ❤️</p>
+        <div class="final-actions">
+          <button id="yesBtn" class="yes-btn">ДА, ДАВАЙ! ❤️</button>
+          <button id="noBtn" class="no-btn">НЕТ, ПРОСТИ 😢</button>
+        </div>
+        <span class="final-sign">Дима ♥</span>
+      </div>
+    </section>
+
+    <section id="result" class="scene result-scene hidden">
+      <div class="result-content" id="resultContent">
+        <div class="result-icon" id="resultIcon">💗</div>
+        <h2 id="resultTitle"></h2>
+        <p id="resultText"></p>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
